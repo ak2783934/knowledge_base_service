@@ -111,11 +111,14 @@ def _make_digital_pdf(content: str, out_path: Path, title: str = "") -> None:
 
     pdf = FPDF()
     pdf.add_page()
-    pdf.set_margins(20, 20, 20)
+    # Explicit usable width — avoids multi_cell(0) width-calculation bugs
+    # across different fpdf2 versions.
+    w = pdf.w - 2 * 20  # A4 width (210mm) minus 20mm left+right margins
 
     if title:
         pdf.set_font("helvetica", "B", 16)
-        pdf.multi_cell(0, 10, title)
+        pdf.set_x(20)
+        pdf.multi_cell(w, 10, title)
         pdf.ln(4)
 
     pdf.set_font("helvetica", size=11)
@@ -123,15 +126,18 @@ def _make_digital_pdf(content: str, out_path: Path, title: str = "") -> None:
         paragraph = paragraph.strip()
         if not paragraph:
             continue
-        # Section headers (ALL CAPS lines)
-        lines = paragraph.split("\n")
-        for line in lines:
+        for line in paragraph.split("\n"):
+            line = line.strip()
+            if not line:
+                pdf.ln(3)
+                continue
+            pdf.set_x(20)
             if line.isupper() and len(line) > 3:
                 pdf.set_font("helvetica", "B", 12)
-                pdf.multi_cell(0, 8, line)
+                pdf.multi_cell(w, 8, line)
                 pdf.set_font("helvetica", size=11)
             else:
-                pdf.multi_cell(0, 7, line)
+                pdf.multi_cell(w, 7, line)
         pdf.ln(3)
 
     pdf.output(str(out_path))

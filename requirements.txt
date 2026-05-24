@@ -4,8 +4,8 @@ uvicorn[standard]==0.30.3
 python-multipart==0.0.9
 
 # Data validation & config
-pydantic==2.8.2
-pydantic-settings==2.3.4
+pydantic>=2.9.0
+pydantic-settings>=2.3.4
 
 # Database (sync + async drivers)
 sqlalchemy==2.0.31
@@ -13,24 +13,26 @@ alembic==1.13.2
 psycopg2-binary==2.9.9
 asyncpg==0.29.0
 
-# Vector store
+# Vector store (client only — used directly, not via llama-index)
 qdrant-client==1.10.1
 
-# RAG orchestration
-llama-index-core==0.10.59
-llama-index-vector-stores-qdrant==0.2.16
-llama-index-readers-file==0.1.33
-llama-index-llms-ollama==0.3.4
-llama-index-embeddings-ollama==0.3.1
+# RAG orchestration — all pinned to the 0.14.x ecosystem
+llama-index-core==0.14.22
+llama-index-llms-ollama==0.10.1
+llama-index-embeddings-ollama==0.9.0
+llama-index-llms-openai==0.6.0
+llama-index-embeddings-openai==0.6.0
 
-# LangChain (document loaders / utilities)
-langchain==0.2.12
-langchain-community==0.2.11
+# Ollama HTTP client (required by llama-index-llms-ollama 0.10.x)
+ollama>=0.5.3
 
 # Document parsing (digital + scanned PDFs)
 pymupdf==1.24.9
 pytesseract==0.3.13
 Pillow==10.4.0
+
+# Spreadsheet ingestion
+openpyxl==3.1.5
 
 # HTTP client (internal service calls)
 httpx==0.27.0
@@ -40,8 +42,5 @@ python-dotenv==1.0.1
 tenacity==8.5.0
 pyyaml==6.0.2
 
-# Spreadsheet ingestion
-openpyxl==3.1.5
-
-# Seed-data generation (install locally, not needed in Docker for runtime)
+# Seed-data generation (local dev only, not used by the running service)
 fpdf2==2.7.9

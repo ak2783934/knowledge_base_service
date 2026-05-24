@@ -42,7 +42,7 @@
      │  LLM → entities  │             └──────────┬───────────┘
      │  identity hash   │                        │ top-k results
      └────────┬─────────┘             ┌──────────▼───────────┐
-              │                       │  Ollama (mistral:7b) │
+              │                       │  Ollama (llama3.2:3b)│
      ┌────────▼─────────┐             │  structured_predict  │
      │  Qdrant Index    │◄── embed ───│  citation validation │
      │  (port 6333)     │             └──────────────────────┘
@@ -95,7 +95,7 @@
 
 **Async ingestion queue.** FastAPI `BackgroundTasks` run in the same process and block the event loop for CPU-heavy work. A proper queue (Celery + Redis, or pg-based task table) would give retries, prioritization, dead-letter handling, and a real status webhook instead of polling.
 
-**Structured LLM output hardening.** `mistral:7b` with `json_mode=True` occasionally produces malformed JSON for deeply nested schemas. A retry wrapper with exponential backoff + a simpler fallback prompt (asking for the answer as plain text, then re-parsing citations) would improve p95 reliability.
+**Structured LLM output hardening.** `llama3.2:3b` with `json_mode=True` occasionally produces malformed JSON for deeply nested schemas. A retry wrapper with exponential backoff + a simpler fallback prompt (asking for the answer as plain text, then re-parsing citations) would improve p95 reliability.
 
 **Multi-parent entity resolution.** The current `_resolve_parent()` auto-links only when a single parent entity exists per document. When a document contains multiple cases (e.g. a docket sheet), child entities can't be linked to the right parent. A cross-reference pass after extraction — matching identifiers mentioned in child text back to parent identity hashes — would fix this.
 
@@ -107,7 +107,7 @@
 
 | Scenario | What breaks | Mitigation in place |
 |---|---|---|
-| Document > ~80 pages | Page-window LLM context may exceed `mistral:7b`'s 8 K token window; later windows produce empty extractions | Log warning, continue; increase `page_window_size` or switch to larger model |
+| Document > ~80 pages | Page-window LLM context may exceed `llama3.2:3b`'s 128 K token window; later windows produce empty extractions | Log warning, continue; increase `page_window_size` or switch to larger model |
 | Heavily degraded scans (< 150 DPI, pencil text) | Tesseract OCR returns noise; extractor sees garbage text | `is_ocr` flag + `char_count` exposed in API — operator can filter and re-submit |
 | Schema identifier fields absent from document | `identity_hash = None`; every extraction of the same entity creates a duplicate | Only identifier-equipped entity types benefit from deduplication; log a warning |
 | Ollama JSON mode + complex nested schema | `structured_predict` raises `ValidationError`; extraction window skipped | Per-window try/except with logging; other windows still succeed |

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Domain-agnostic, cited Knowledge Base Service: unstructured documents (PDF, scanned PDF, CSV, XLSX) → structured, queryable knowledge with source citations.
 
-**Stack**: FastAPI · PostgreSQL · Qdrant · LlamaIndex · Ollama (mistral:7b + nomic-embed-text) · PyMuPDF / Tesseract
+**Stack**: FastAPI · PostgreSQL · Qdrant · LlamaIndex · Ollama (llama3.2:3b + nomic-embed-text) · PyMuPDF / Tesseract
 
 LLM runs fully locally via Ollama — no API keys required. Provider can be switched to OpenAI via `.env`.
 

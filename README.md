@@ -2,9 +2,9 @@
 
 Domain-agnostic, cited knowledge base that turns unstructured documents into structured, queryable knowledge with source citations.
 
-**Stack**: FastAPI · PostgreSQL · Qdrant · LlamaIndex · Ollama · PyMuPDF / Tesseract
+**Stack**: FastAPI · PostgreSQL · Qdrant · LlamaIndex · OpenAI · PyMuPDF / Tesseract
 
-**LLM**: Runs fully locally via Ollama — no API keys required.
+**LLM**: OpenAI (`gpt-4o-mini`) — requires an API key. See [Switching to Ollama](#7-switching-to-ollama-optional) for a free local alternative.
 
 **Supported file types**: PDF (digital), PDF (scanned / OCR), CSV, XLSX
 
@@ -16,8 +16,7 @@ Domain-agnostic, cited knowledge base that turns unstructured documents into str
 |---|---|
 | Docker ≥ 24.x | |
 | Docker Compose ≥ 2.x | |
-| ~6 GB free disk space | Ollama model downloads |
-| ~6 GB RAM | For running mistral:7b |
+| OpenAI API key | Free tier or pay-as-you-go — ~$5 credit covers extensive testing |
 | Python 3.11+ (local) | Only needed for seed data generation and running eval — not for the service itself |
 
 ---
@@ -30,22 +29,25 @@ git clone <repo-url> && cd knowledge_base_service
 
 # Create your local env file
 cp .env.example .env
-# Open .env and set a secure POSTGRES_PASSWORD before continuing
+```
 
-# Start all services (API, PostgreSQL, Qdrant, Ollama)
+Open `.env` and set these two values:
+```
+POSTGRES_PASSWORD=your_password_here
+OPENAI_API_KEY=sk-...your-key-here...
+```
+
+Everything else can stay as-is for local development.
+
+```bash
+# Start all services (API, PostgreSQL, Qdrant)
 docker compose up --build
 
-# In a second terminal — pull Ollama models (one-time, ~4.3 GB total)
-bash scripts/pull_models.sh
-#   mistral:7b       — LLM for entity extraction + answer generation
-#   nomic-embed-text — embeddings for semantic search (768 dims)
-# Models are cached in the ollama_data Docker volume and survive restarts.
-
-# Run database migrations
+# In a second terminal — run database migrations
 docker compose exec api alembic upgrade head
 
 # Load the demo legal domain schema
-python scripts/load_schema.py domain_schemas/legal_demo.json
+docker compose exec api python scripts/load_schema.py domain_schemas/legal_demo.json
 ```
 
 Services now running:
@@ -55,7 +57,6 @@ Services now running:
 | FastAPI interactive docs | http://localhost:8000/docs |
 | FastAPI health check | http://localhost:8000/health |
 | Qdrant dashboard | http://localhost:6333/dashboard |
-| Ollama API | http://localhost:11434 |
 | PostgreSQL | `localhost:5432` |
 
 ---
@@ -69,26 +70,29 @@ The repo includes a seed-data generator that creates 10 synthetic legal document
 - 1 XLSX (party registry)
 
 ```bash
-# Step 1 — generate the 10 seed documents into data/seed/
-#           (run locally, requires: pip install fpdf2 openpyxl Pillow)
-python scripts/generate_seed_data.py
+# Step 1 — install local dependencies for seed generation (one-time)
+pip3 install fpdf2 openpyxl Pillow
 
-# Step 2 — ingest all seed documents (uploads + background extraction)
+# Step 2 — generate the 10 seed documents into data/seed/
+python3 scripts/generate_seed_data.py
+
+# Step 3 — ingest all seed documents (uploads + background extraction via OpenAI)
 for f in data/seed/*; do
   curl -sX POST http://localhost:8000/api/v1/domains/legal/ingest \
        -F "file=@$f"
   echo
 done
 
-# Step 3 — poll a specific file until status = "completed"
-#           (replace {file_id} with the id returned from the ingest call)
-curl http://localhost:8000/api/v1/domains/legal/files/{file_id}
+# Step 4 — check ingestion status (GPT-4o-mini is fast — expect ~2–3 min for all 10 files)
+curl -s http://localhost:8000/api/v1/domains/legal/files | python3 -m json.tool
 
-# Or list all files and their statuses at once
-curl http://localhost:8000/api/v1/domains/legal/files
-
-# Step 4 — embed entities and push to Qdrant (run once after all ingestion is done)
+# Step 5 — once all files show "completed", embed entities and push to Qdrant
 curl -X POST http://localhost:8000/api/v1/domains/legal/index
+```
+
+**Expected index response:**
+```json
+{ "domain": "legal", "entities_indexed": 92 }
 ```
 
 > **Why is indexing a separate step?**
@@ -153,10 +157,10 @@ If a file is uploaded again (same content), it is a no-op — ingestion is idemp
 
 ```bash
 # Load or update a domain schema from a JSON file
-python scripts/load_schema.py domain_schemas/legal_demo.json
+docker compose exec api python scripts/load_schema.py domain_schemas/legal_demo.json
 
 # Validate a schema without touching the database
-python scripts/load_schema.py domain_schemas/legal_demo.json --dry-run
+docker compose exec api python scripts/load_schema.py domain_schemas/legal_demo.json --dry-run
 
 # View all domains and their active schema versions
 curl http://localhost:8000/api/v1/domains
@@ -177,9 +181,9 @@ The eval set contains 18 ground-truth Q&A pairs covering the seed dataset.
 # Requires: pip install httpx
 # Stack must be running with seed data ingested and indexed.
 
-python eval/run_eval.py                            # all 18 questions
-python eval/run_eval.py --questions q01 q05 q10   # specific questions
-python eval/run_eval.py --url http://localhost:8000 --out eval/results.json
+python3 eval/run_eval.py                            # all 18 questions
+python3 eval/run_eval.py --questions q01 q05 q10   # specific questions
+python3 eval/run_eval.py --url http://localhost:8000 --out eval/results.json
 ```
 
 Scores per question:
@@ -190,27 +194,28 @@ Scores per question:
 
 ---
 
-## 7. Switching to OpenAI (optional)
+## 7. Switching to Ollama (optional)
 
-If you have an OpenAI API key and prefer cloud-hosted models:
-
-```bash
-# In .env:
-LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-...
-OPENAI_LLM_MODEL=gpt-4o-mini        # or gpt-4o
-OPENAI_EMBED_MODEL=text-embedding-3-small
-```
-
-Then rebuild the API and reset the Qdrant index (vector dimensions differ — 1536 vs 768):
+To run fully locally with no API key, install [Ollama](https://ollama.com) natively on your machine, then:
 
 ```bash
-docker compose up --build api
-# Drop and recreate the Qdrant collection, then re-index:
-curl -X POST http://localhost:8000/api/v1/domains/legal/index
+# Pull the required models (one-time, ~2.3 GB total)
+bash scripts/pull_models.sh
+
+# In .env, change:
+LLM_PROVIDER=ollama
+OLLAMA_HOST=host.docker.internal   # macOS/Windows — reaches native Ollama from Docker
+# OLLAMA_HOST=172.17.0.1           # Linux — use docker0 bridge gateway IP
+OLLAMA_LLM_MODEL=phi3
+OLLAMA_EMBED_MODEL=nomic-embed-text
 ```
 
-No code changes required — the switch is config-only.
+Then force-recreate the API container to pick up the new env:
+```bash
+docker compose up -d --force-recreate api
+```
+
+> **macOS note:** Ollama must run as the native macOS app (not inside Docker) to use Apple Silicon GPU. Running Ollama inside Docker on macOS has no GPU access and requires ~16 GB RAM for even a 3B model.
 
 ---
 
@@ -222,12 +227,11 @@ docker compose up --build api
 
 # Tail logs
 docker compose logs -f api
-docker compose logs -f ollama
 
 # Open a psql shell
 docker compose exec postgres psql -U kb_user -d knowledge_base
 
-# Full reset — removes all data and downloaded Ollama models
+# Full reset — removes all containers and volumes (database + Qdrant data)
 docker compose down -v
 ```
 
@@ -257,18 +261,19 @@ pytest --cov=app --cov-report=term-missing  # with coverage
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and edit before starting. The only required change is `POSTGRES_PASSWORD`.
+Copy `.env.example` to `.env` and edit before starting. Required changes are `POSTGRES_PASSWORD` and `OPENAI_API_KEY`.
 
 | Variable | Default | Description |
 |---|---|---|
 | `POSTGRES_PASSWORD` | — | **Required.** Set a strong password. |
-| `LLM_PROVIDER` | `ollama` | `ollama` (local, free) or `openai` |
-| `OLLAMA_LLM_MODEL` | `mistral:7b` | Any model pulled into Ollama |
+| `LLM_PROVIDER` | `openai` | `openai` (default) or `ollama` (local, free) |
+| `OPENAI_API_KEY` | — | **Required when `LLM_PROVIDER=openai`.** |
+| `OPENAI_LLM_MODEL` | `gpt-4o-mini` | OpenAI chat model |
+| `OPENAI_EMBED_MODEL` | `text-embedding-3-small` | OpenAI embedding model (1536 dims) |
+| `OLLAMA_HOST` | `host.docker.internal` | Ollama host reachable from Docker container |
+| `OLLAMA_LLM_MODEL` | `phi3` | Any model pulled into native Ollama |
 | `OLLAMA_EMBED_MODEL` | `nomic-embed-text` | Embedding model (768 dims) |
 | `OLLAMA_REQUEST_TIMEOUT` | `120.0` | Seconds — increase for slow machines |
-| `OPENAI_API_KEY` | — | Only needed if `LLM_PROVIDER=openai` |
-| `OPENAI_LLM_MODEL` | `gpt-4o-mini` | Only used if `LLM_PROVIDER=openai` |
-| `OPENAI_EMBED_MODEL` | `text-embedding-3-small` | Only used if `LLM_PROVIDER=openai` |
 | `DEBUG` | `false` | Set `true` for verbose FastAPI logs |
 | `LOG_LEVEL` | `INFO` | Python log level |
 | `CORS_ORIGINS` | `[...]` | Allowed origins for browser requests |
