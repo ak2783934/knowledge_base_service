@@ -16,12 +16,29 @@ class Settings(BaseSettings):
     qdrant_host: str = "qdrant"
     qdrant_port: int = 6333
 
-    # OpenAI / embeddings
+    # LLM provider: "ollama" | "openai"
+    llm_provider: str = "ollama"
+
+    # Ollama (default — runs locally in Docker, no API key needed)
+    ollama_host: str = "ollama"
+    ollama_port: int = 11434
+    ollama_llm_model: str = "mistral:7b"
+    ollama_embed_model: str = "nomic-embed-text"
+    ollama_request_timeout: float = 120.0
+
+    # OpenAI (optional — set llm_provider=openai to use)
     openai_api_key: str = ""
+    openai_llm_model: str = "gpt-4o-mini"
+    openai_embed_model: str = "text-embedding-3-small"
 
     # App
     debug: bool = False
     log_level: str = "INFO"
+    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:5173"]
+
+    @property
+    def ollama_base_url(self) -> str:
+        return f"http://{self.ollama_host}:{self.ollama_port}"
 
     @property
     def postgres_dsn(self) -> str:

@@ -1,0 +1,181 @@
+{
+  "domain": "legal",
+  "version": "1.0.0",
+  "description": "Legal case files domain — files, cases, parties, and notes",
+  "changelog": "Initial schema for legal document processing demo",
+  "entity_types": [
+    {
+      "name": "File",
+      "description": "A legal case file folder containing one or more related cases",
+      "fields": [
+        {
+          "name": "file_number",
+          "field_type": "string",
+          "description": "The unique file reference number assigned by the legal office or court clerk",
+          "required": true,
+          "is_identifier": true
+        },
+        {
+          "name": "file_title",
+          "field_type": "string",
+          "description": "The official title or name of the case file as it appears on the cover sheet",
+          "required": true
+        },
+        {
+          "name": "date_opened",
+          "field_type": "date",
+          "description": "The date the file was formally opened by the legal office",
+          "required": false
+        },
+        {
+          "name": "jurisdiction",
+          "field_type": "string",
+          "description": "The legal jurisdiction governing this file, such as State, Federal, or District Court",
+          "required": false
+        },
+        {
+          "name": "status",
+          "field_type": "string",
+          "description": "Current administrative status of the file: open, closed, pending, or archived",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Case",
+      "description": "An individual legal case or matter contained within a file",
+      "parent": "File",
+      "fields": [
+        {
+          "name": "case_number",
+          "field_type": "string",
+          "description": "The court-assigned docket number that uniquely identifies this case",
+          "required": true,
+          "is_identifier": true
+        },
+        {
+          "name": "case_title",
+          "field_type": "string",
+          "description": "The formal title of the case as styled in court documents, e.g. Smith v. Jones",
+          "required": true
+        },
+        {
+          "name": "case_type",
+          "field_type": "string",
+          "description": "The category of legal proceeding: civil, criminal, administrative, or appellate",
+          "required": true
+        },
+        {
+          "name": "date_filed",
+          "field_type": "date",
+          "description": "The date the case was officially filed with the court clerk",
+          "required": false
+        },
+        {
+          "name": "presiding_judge",
+          "field_type": "string",
+          "description": "Full name of the judge or adjudicator assigned to preside over this case",
+          "required": false
+        },
+        {
+          "name": "outcome",
+          "field_type": "text",
+          "description": "A brief narrative summary of the case outcome, ruling, or current disposition",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Party",
+      "description": "A named party involved in a case such as a plaintiff, defendant, or counsel",
+      "parent": "Case",
+      "fields": [
+        {
+          "name": "party_name",
+          "field_type": "string",
+          "description": "The full legal name of the party exactly as it appears in court documents",
+          "required": true,
+          "is_identifier": true
+        },
+        {
+          "name": "party_role",
+          "field_type": "string",
+          "description": "The procedural role of this party: plaintiff, defendant, counsel, expert_witness, or third_party",
+          "required": true
+        },
+        {
+          "name": "contact_info",
+          "field_type": "text",
+          "description": "Mailing address, phone number, or email contact information on record for this party",
+          "required": false
+        },
+        {
+          "name": "represented_by",
+          "field_type": "string",
+          "description": "Name of the attorney or law firm of record representing this party, if applicable",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Note",
+      "description": "A structured entry attached to a case, such as a court order, ruling, motion, or hearing summary",
+      "parent": "Case",
+      "fields": [
+        {
+          "name": "note_type",
+          "field_type": "string",
+          "description": "The classification of this entry: order, ruling, motion, correspondence, or hearing_summary",
+          "required": true
+        },
+        {
+          "name": "date",
+          "field_type": "date",
+          "description": "The date this note, filing, or order was created or entered into the official record",
+          "required": true
+        },
+        {
+          "name": "author",
+          "field_type": "string",
+          "description": "The name of the person, judge, or office that authored or issued this entry",
+          "required": false
+        },
+        {
+          "name": "content",
+          "field_type": "text",
+          "description": "The full verbatim or summarized text content of the note, order, or filing",
+          "required": true
+        },
+        {
+          "name": "page_references",
+          "field_type": "text",
+          "description": "Comma-separated page numbers in the source document where this note appears",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_entity": "Case",
+      "to_entity": "Party",
+      "relationship_type": "contains",
+      "name": "case_parties",
+      "description": "All parties named and participating in a case"
+    },
+    {
+      "from_entity": "Case",
+      "to_entity": "Note",
+      "relationship_type": "contains",
+      "name": "case_notes",
+      "description": "All notes, orders, and filings docketed within a case"
+    },
+    {
+      "from_entity": "Party",
+      "to_entity": "Party",
+      "relationship_type": "references",
+      "name": "represented_by_party",
+      "description": "Links a party to the counsel party representing them"
+    }
+  ]
+}

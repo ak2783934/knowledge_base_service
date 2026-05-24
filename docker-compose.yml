@@ -15,6 +15,8 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_healthy
+      ollama:
+        condition: service_healthy
     networks:
       - kb_network
     restart: unless-stopped
@@ -43,22 +45,50 @@ services:
     image: qdrant/qdrant:v1.9.2
     container_name: kb_qdrant
     ports:
-      - "6333:6333"   # HTTP REST API
-      - "6334:6334"   # gRPC
+      - "6333:6333"
+      - "6334:6334"
     volumes:
       - qdrant_data:/qdrant/storage
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:6333/healthz || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/6333' 2>/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
     networks:
       - kb_network
     restart: unless-stopped
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: kb_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama   # models cached here — survives restarts
+    # Health check: passes once Ollama's HTTP server responds
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/11434' 2>/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - kb_network
+    restart: unless-stopped
+    # Uncomment if you have an NVIDIA GPU available:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
 volumes:
   postgres_data:
   qdrant_data:
+  ollama_data:    # persists downloaded models between container restarts
 
 networks:
   kb_network:

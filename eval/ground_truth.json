@@ -1,0 +1,154 @@
+{
+  "domain": "legal",
+  "description": "Ground-truth Q&A pairs for the legal demo corpus (10 seed documents).",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "What is the case number for Smith v. Jones?",
+      "expected_key_facts": ["C-2024-001"],
+      "expected_source_files": ["smith_v_jones_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Simple identifier lookup from digital PDF"
+    },
+    {
+      "id": "q02",
+      "question": "What type of case is Doe v. State?",
+      "expected_key_facts": ["criminal"],
+      "expected_source_files": ["doe_v_state_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Enum field retrieval"
+    },
+    {
+      "id": "q03",
+      "question": "Who is the judge presiding over the Smith v. Jones case?",
+      "expected_key_facts": ["Sarah Miller"],
+      "expected_source_files": ["smith_v_jones_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Named entity retrieval"
+    },
+    {
+      "id": "q04",
+      "question": "What is the current status of the Henderson Custody Dispute?",
+      "expected_key_facts": ["pending"],
+      "expected_source_files": ["henderson_custody_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Status field retrieval from family law document"
+    },
+    {
+      "id": "q05",
+      "question": "What was the outcome of the Riverside Property Dispute?",
+      "expected_key_facts": ["settled", "1.2 million"],
+      "expected_source_files": ["riverside_property_2023.pdf"],
+      "expected_entity_types": ["Case", "Note"],
+      "notes": "Disposition + note detail"
+    },
+    {
+      "id": "q06",
+      "question": "Which cases were dismissed in 2024?",
+      "expected_key_facts": ["Smith v. Jones", "C-2024-001"],
+      "expected_source_files": ["smith_v_jones_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Status filter + year filter across corpus"
+    },
+    {
+      "id": "q07",
+      "question": "Who are the parties in the TechCorp Merger Review case?",
+      "expected_key_facts": ["TechCorp Inc", "RegulatoryCo"],
+      "expected_source_files": ["techcorp_merger_2024.pdf"],
+      "expected_entity_types": ["Party"],
+      "notes": "Multi-entity retrieval (relationship: parties belong to case)"
+    },
+    {
+      "id": "q08",
+      "question": "What attorney represents John Doe?",
+      "expected_key_facts": ["Public Defender"],
+      "expected_source_files": ["doe_v_state_2024.pdf"],
+      "expected_entity_types": ["Party"],
+      "notes": "Party-level attribute lookup"
+    },
+    {
+      "id": "q09",
+      "question": "When was the Henderson Custody Dispute filed?",
+      "expected_key_facts": ["2024-04-05"],
+      "expected_source_files": ["henderson_custody_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Date field retrieval"
+    },
+    {
+      "id": "q10",
+      "question": "What was the total estate value in the Whitfield probate case?",
+      "expected_key_facts": ["2.4 million"],
+      "expected_source_files": ["estate_probate_1998.pdf"],
+      "expected_entity_types": ["Note"],
+      "notes": "Fact from a SCANNED document — tests OCR path"
+    },
+    {
+      "id": "q11",
+      "question": "What were the conditions placed on the TechCorp merger approval?",
+      "expected_key_facts": ["divest", "three product lines", "18 months"],
+      "expected_source_files": ["techcorp_merger_2024.pdf"],
+      "expected_entity_types": ["Note"],
+      "notes": "Detail retrieval from a case note"
+    },
+    {
+      "id": "q12",
+      "question": "Which cases involve Judge Patricia Chen?",
+      "expected_key_facts": ["TechCorp", "C-2024-003"],
+      "expected_source_files": ["techcorp_merger_2024.pdf"],
+      "expected_entity_types": ["Case"],
+      "notes": "Filter by judge across corpus"
+    },
+    {
+      "id": "q13",
+      "question": "What was the result of the Warren v. State appeal?",
+      "expected_key_facts": ["denied", "upheld"],
+      "expected_source_files": ["warren_appeals_2023.pdf"],
+      "expected_entity_types": ["Note"],
+      "notes": "Disposition from appellate case"
+    },
+    {
+      "id": "q14",
+      "question": "When was the Metro Retail Corp bankruptcy discharge granted?",
+      "expected_key_facts": ["2023-03-31"],
+      "expected_source_files": ["metro_bankruptcy_2022.pdf"],
+      "expected_entity_types": ["Note"],
+      "notes": "Date extraction from SCANNED multi-page document"
+    },
+    {
+      "id": "q15",
+      "question": "What court is handling the Park v. City of Oakland case?",
+      "expected_key_facts": ["Alameda", "Oakland"],
+      "expected_source_files": ["case_index_q3_2024.csv"],
+      "expected_entity_types": ["Case"],
+      "notes": "Fact from a CSV spreadsheet document"
+    },
+    {
+      "id": "q16",
+      "question": "List all pending cases in the database.",
+      "expected_key_facts": ["C-2024-002", "C-2024-007", "C-2024-008", "C-2024-010", "C-2024-012"],
+      "expected_source_files": [
+        "doe_v_state_2024.pdf",
+        "henderson_custody_2024.pdf",
+        "case_index_q3_2024.csv"
+      ],
+      "expected_entity_types": ["Case"],
+      "notes": "Multi-document aggregation — tests cross-file recall"
+    },
+    {
+      "id": "q17",
+      "question": "What attorney represents TechCorp Inc in the merger case?",
+      "expected_key_facts": ["Morrison LLP"],
+      "expected_source_files": ["techcorp_merger_2024.pdf"],
+      "expected_entity_types": ["Party"],
+      "notes": "Party attribute for a specific named party"
+    },
+    {
+      "id": "q18",
+      "question": "What reorganization plan details were submitted in the Metro Retail bankruptcy?",
+      "expected_key_facts": ["store closures", "debt restructuring", "36 months"],
+      "expected_source_files": ["metro_bankruptcy_2022.pdf"],
+      "expected_entity_types": ["Note"],
+      "notes": "Detail extraction from second page of scanned PDF"
+    }
+  ]
+}

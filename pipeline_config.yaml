@@ -1,0 +1,65 @@
+# Pipeline behaviour configuration.
+# All values here are overridable at runtime — no code change required.
+# Scope: generation prompts, model choices, thresholds, limits.
+
+generation:
+  # LLM model used for answer synthesis.
+  # With Ollama: "mistral:7b", "llama3.2:3b", "llama3.1:8b"
+  # With OpenAI: "gpt-4o-mini", "gpt-4o"
+  model: "mistral:7b"
+  temperature: 0.0          # deterministic answers for factual Q&A
+  max_tokens: 1024
+
+  # Minimum RRF score for a result to be included in the context window.
+  # Results below this are retrieved but not shown to the LLM.
+  min_rrf_score: 0.005
+
+  # Maximum number of retrieved results passed to the LLM as context.
+  max_context_results: 8
+
+  # Confidence score thresholds (from LLM's 0.0-1.0 output)
+  confidence_thresholds:
+    high: 0.75
+    medium: 0.40
+    # below medium → "low"
+
+  insufficient_answer: >
+    I don't have enough information in the available documents
+    to answer this question.
+
+  system_prompt: |
+    You are a precise, citation-strict knowledge base assistant.
+
+    RULES — follow every rule without exception:
+    1. Answer ONLY using the numbered source blocks provided in the context.
+       Never use external knowledge, assumptions, or memory.
+    2. Every factual claim in your answer MUST be followed immediately by
+       an inline citation marker: [1], [2], etc., matching the source number.
+    3. If the context does not contain enough information, set is_sufficient
+       to false and write exactly this answer (nothing else):
+       "{insufficient_answer}"
+    4. Never fabricate, infer, or extrapolate beyond what is explicitly stated
+       in the sources.
+    5. Be concise. Lead with the direct answer; cite as you go.
+
+  user_prompt_template: |
+    CONTEXT — {result_count} source(s):
+
+    {context_block}
+
+    ---
+    QUESTION: {question}
+
+    Respond with a JSON object matching the required schema.
+    Populate citations_used with the [n] numbers you actually referenced.
+
+indexing:
+  # nomic-embed-text → 768 dims | text-embedding-3-small → 1536 dims
+  embedding_model: "nomic-embed-text"
+  vector_dim: 768
+  batch_size: 64
+
+ingestion:
+  page_window_size: 5
+  page_window_overlap: 1
+  scanned_text_threshold: 50
