@@ -2,3 +2,12 @@
 .claude
 prompt.txt
 REQUIREMENTS.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Generated data
+data/
