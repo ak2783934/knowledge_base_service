@@ -11,3 +11,9 @@ __pycache__/
 
 # Generated data
 data/
+
+# Eval output
+eval/results.json
+
+# Local scratch files
+test.sh
